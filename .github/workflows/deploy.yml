@@ -1,4 +1,4 @@
-name: My First Workflow
+name: Deploy and Rollback Automation
 
 on:
   push:
@@ -6,12 +6,34 @@ on:
       - main
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Print message
-        run: echo "Workflow is running successfully!"
+      - name: Backup old version
+        run: |
+          if [ -d app ]; then
+            rm -rf backup
+            mv app backup
+          fi
+
+      - name: Deploy new version
+        run: |
+          mkdir app
+          cp -r * app/
+
+      - name: Simulate failure (optional)
+        run: |
+          if [ -f fail.txt ]; then
+            exit 1
+          fi
+
+      - name: Rollback if deployment fails
+        if: failure()
+        run: |
+          echo "Deployment failed, rolling back..."
+          rm -rf app
+          mv backup app
